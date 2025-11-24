@@ -1,0 +1,32 @@
+1. Primary Strategy: Intelligent Client-Side Prefetching
+Client-Side Prefetching was identified as offering the highest performance ROI. This approach utilizes browser idle time to preload resources for the target application before the user navigates.
+
+Code Prefetching: Preloading the target application's JavaScript/CSS bundles.
+Data Prefetching: Pre-fetching critical API data required for the target page's "First Contentful Paint" (FCP).
+Challenges:
+
+Bandwidth Usage: Aggressive prefetching can waste user data if they never navigate to the target app. Requires careful heuristics (e.g., only prefetch on hover or high-probability intent).
+Cache Invalidation: Ensuring the prefetched code/data doesn't become stale if a new deployment happens in the interim.
+2. Architectural Pattern: The "Data Manifest" Contract
+To prevent tight coupling, a Contract-Based Discovery Pattern is proposed where the target app publishes a 
+prefetch-manifest.json
+ defining its dependencies, and the consumer app dynamically reads it.
+
+Challenges:
+
+Contract Maintenance: Developers must remember to update the manifest when they change the API endpoints in the target app. If the manifest drifts from reality, prefetching breaks (though the app still works).
+Cross-Origin Complexity: Requires proper CORS configuration on the target app to allow the consumer app to read the manifest and APIs.
+3. Future-Proofing: Speculation Rules API
+The Speculation Rules API (Chrome/Edge 108+) was explored to prerender the entire target page (HTML parsing + JS execution + First Paint) in a hidden background tab.
+
+Challenges:
+
+Browser Support: Currently limited to Chromium-based browsers. Safari/Firefox users won't see the benefit (though it degrades gracefully).
+Analytics Inflation: Prerendering executes the page's JavaScript. This can trigger false "Page View" events in analytics or ad impressions even if the user never actually clicks the link. Analytics logic must be updated to handle this.
+4. Handling "Live Data" Constraints
+For scenarios where business rules prohibit caching sensitive data (requiring 0-second staleness), alternative optimizations were identified:
+
+Connection Warming (<link rel="preconnect">): Handles DNS/TCP/TLS handshakes ahead of time.
+Challenge: Only saves ~200-500ms (network setup), not the full API processing time.
+Stale-While-Revalidate: Serving cached data instantly while refreshing in background.
+Challenge: UI complexity. Requires handling "loading" states and "data updated" notifications gracefully to avoid confusing the user with jumping numbers. 
